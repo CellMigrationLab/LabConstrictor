@@ -75,6 +75,8 @@ When a notebook and its `requirements.yaml` reach the repository, the workflow *
 
 The installer uses `requirements_gpu.txt` when it finds an NVIDIA GPU on Windows or Linux. In that file `tensorflow` becomes `tensorflow[and-cuda]` on Linux only: TensorFlow has had no Windows GPU build since version 2.10, and its CUDA packages exist only for Linux, so Windows keeps plain `tensorflow` (CPU).
 
+If a notebook needs PyTorch (`torch`, `torchvision` or `torchaudio`), `requirements.txt` names the PyTorch CPU index and `requirements_gpu.txt` the PyTorch CUDA 12.8 index. Computers without an NVIDIA GPU then get PyTorch's CPU build on Linux and Windows (PyPI's Linux build carries about 2.5 GB of CUDA libraries they would never use); macOS uses PyPI's build. Do not pin in `requirements.yaml` a package version that only PyPI has when the PyTorch index also hosts that package: the lock takes each package at the best version of both indexes.
+
 The workflow then writes a **lock file** next to each requirements file (`requirements.lock.txt`, ...). A lock file lists every package the installer installs, including the packages your packages depend on, each with its exact version, for Windows, macOS and Linux. The installer installs the lock file, so every installation of a release gets the same versions.
 
 * A lock file changes only when its requirements file, the Python version or the JupyterLab version changes. Pushing a notebook without new requirements does not move any version.

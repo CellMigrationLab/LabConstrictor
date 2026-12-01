@@ -38,7 +38,7 @@ from pathlib import Path
 import yaml
 
 # Bump when the uv arguments or the output change, so that every lock file is written again.
-LOCK_FORMAT = "1"
+LOCK_FORMAT = "2"
 BASE_INPUT = "requirements.txt"
 GPU_INPUT = "requirements_gpu.txt"
 OS_INPUTS = ("requirements-linux.txt", "requirements-windows.txt", "requirements-macos.txt")
@@ -118,6 +118,10 @@ def run_uv(requirements: Path, python_version: str, constraint_files: list[Path]
         sys.executable, "-m", "uv", "pip", "compile", str(requirements),
         "--universal", "--python-version", python_version,
         "--no-header", "--no-annotate", "--no-config", "--quiet",
+        # With an extra index (the PyTorch CPU or CUDA index), take each package at the best version of all indexes. uv's default
+        # takes a package from the first index that has it, so packages that the PyTorch index also hosts (torchmetrics, numpy, idna,
+        # ...) were locked at its older copies, and a pin of a newer version made the lock fail.
+        "--index-strategy", "unsafe-best-match",
     ]
     for constraint in constraint_files:
         command += ["--constraint", str(constraint)]
