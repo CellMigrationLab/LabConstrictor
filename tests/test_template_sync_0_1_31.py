@@ -19,6 +19,7 @@ from typing import Any, Callable
 from unittest import mock
 
 from _v0_1_31 import WELCOME_0_1_30, before_0_1_31
+from _v0_1_32 import before_0_1_32
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +42,11 @@ MIGRATION = load(MIGRATION_PATH, "migration_0_1_31")
 
 def lf(path: Path) -> str:
     return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+
+
+def at_0_1_31(relative: Path) -> str:
+    """The 0.1.31 file: the live file without the changes of later templates (0.1.41 changed merge_requirements.py again)."""
+    return before_0_1_32(relative, (ROOT / relative).read_bytes()).decode("utf-8").replace("\r\n", "\n")
 
 
 def old(relative: Path) -> str:
@@ -83,9 +89,9 @@ class TemplateConsistencyTests(unittest.TestCase):
         self.assertIn(".tools/docs/migration_0_1_31.md", MIGRATION.DOCS_URL)
 
     def test_the_resources_are_the_live_merge_script_and_the_0_1_30_one(self) -> None:
-        self.assertEqual((MIGRATION.RESOURCE_ROOT / MIGRATION.MERGE).read_bytes(), MERGE_PATH.read_bytes())
-        self.assertNotEqual(lf(MIGRATION.PREVIOUS_ROOT / MIGRATION.MERGE), lf(MERGE_PATH))
-        self.assertIn('"--check"', lf(MERGE_PATH))
+        self.assertEqual(lf(MIGRATION.RESOURCE_ROOT / MIGRATION.MERGE), at_0_1_31(MIGRATION.MERGE))
+        self.assertNotEqual(lf(MIGRATION.PREVIOUS_ROOT / MIGRATION.MERGE), at_0_1_31(MIGRATION.MERGE))
+        self.assertIn('"--check"', at_0_1_31(MIGRATION.MERGE))
 
     def test_the_live_files_are_the_0_1_30_files_migrated(self) -> None:
         self.assertEqual(MIGRATION.apply_blocks(old(MIGRATION.NOTEBOOK_WORKFLOW), MIGRATION.NOTEBOOK_WORKFLOW_BLOCKS), lf(ROOT / MIGRATION.NOTEBOOK_WORKFLOW))
@@ -362,7 +368,7 @@ class MigrationBehaviourTests(MigrationCase):
         for relative in (MIGRATION.MERGE, MIGRATION.TOOLS_REQUIREMENTS, MIGRATION.NOTEBOOK_WORKFLOW, MIGRATION.RELEASE_WORKFLOW, MIGRATION.WELCOME_TEMPLATE):
             with self.subTest(file=str(relative)):
                 self.assertRegex(output, rf"{re.escape(str(relative))}: updated")
-                self.assertEqual(lf(self.repo / relative), lf(ROOT / relative))
+                self.assertEqual(lf(self.repo / relative), at_0_1_31(relative))
         self.assertIn(f"{MIGRATION.OVERRIDES}: not needed", output)
         self.assertNotIn("SKIPPED", output)
         before = {p: p.read_bytes() for p in self.repo.rglob("*") if p.is_file()}
@@ -413,7 +419,7 @@ class MigrationBehaviourTests(MigrationCase):
             with self.subTest(file=str(relative)):
                 data = (self.repo / relative).read_bytes()
                 self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
-                self.assertEqual(data.decode("utf-8").replace("\r\n", "\n"), lf(ROOT / relative))
+                self.assertEqual(data.decode("utf-8").replace("\r\n", "\n"), at_0_1_31(relative))
 
     def test_a_customised_merge_script_is_kept_and_the_release_does_not_call_check(self) -> None:
         self.put_0_1_30_app(self.NUCLEISKY_LIKE)
@@ -458,7 +464,7 @@ class ChainTests(MigrationCase):
         result = subprocess.run(command, capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("[migration 0.1.31]", result.stdout)
-        self.assertEqual(lf(self.repo / MIGRATION.MERGE), lf(MERGE_PATH))
+        self.assertEqual(lf(self.repo / MIGRATION.MERGE), at_0_1_31(MIGRATION.MERGE))
         self.assertEqual(self.merge("--check").returncode, 0)
         again = subprocess.run(command, capture_output=True, text=True, env=env)
         self.assertIn("no repository changes were required", again.stdout)
