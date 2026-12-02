@@ -13,6 +13,8 @@ from io import StringIO
 from pathlib import Path
 from types import ModuleType
 
+from _v0_1_35 import before_0_1_35
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_PATH = ROOT / ".template_sync/migrations/v0_1_33_to_v0_1_34.py"
@@ -32,8 +34,8 @@ OLD, NEW = MIGRATION.OLD_PIN, MIGRATION.NEW_PIN
 
 
 def live(relative: Path) -> bytes:
-    """The live template file (0.1.34 is the newest migration)."""
-    return (ROOT / relative).read_bytes()
+    """The live template file without the later changes (0.1.43 moves the pin on to v0.3.0-alpha.5): tests/_v0_1_35.py."""
+    return before_0_1_35(relative, (ROOT / relative).read_bytes())
 
 
 class TemplateTests(unittest.TestCase):
