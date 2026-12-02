@@ -28,6 +28,7 @@ from unittest import mock
 import yaml
 
 from _v0_1_25 import before_0_1_25
+from _v0_1_30 import before_0_1_30
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,6 +81,11 @@ def old_setup(values: dict[str, str] | None = None) -> str:
     return MIGRATION.render_setup(MIGRATION.OLD_SETUP, values) if values else MIGRATION.OLD_SETUP
 
 
+def bump_0_1_25() -> str:
+    """The 0.1.25 file: the live bump_version.py without the changes of later templates (0.1.42 changed it again)."""
+    return before_0_1_30(BUMP, (ROOT / BUMP).read_bytes()).decode("utf-8").replace("\r\n", "\n")
+
+
 def bump_0_1_24() -> str:
     return before_0_1_25(BUMP, (ROOT / BUMP).read_bytes()).decode("utf-8").replace("\r\n", "\n")
 
@@ -112,8 +118,8 @@ class TemplateConsistencyTests(unittest.TestCase):
                 self.assertEqual((MIGRATION.RESOURCE_ROOT / relative).read_bytes(), (ROOT / relative).read_bytes())
 
     def test_the_live_bump_version_is_the_0_1_24_file_migrated(self) -> None:
-        self.assertNotEqual(bump_0_1_24(), lf(ROOT / BUMP))
-        self.assertEqual(MIGRATION.apply_blocks(bump_0_1_24(), MIGRATION.BUMP_BLOCKS), lf(ROOT / BUMP))
+        self.assertNotEqual(bump_0_1_24(), bump_0_1_25())
+        self.assertEqual(MIGRATION.apply_blocks(bump_0_1_24(), MIGRATION.BUMP_BLOCKS), bump_0_1_25())
 
     def test_the_setup_py_keeps_the_placeholders_the_form_and_the_scripts_fill_in(self) -> None:
         text = template_setup()
@@ -491,7 +497,7 @@ class MigrationBehaviourTests(MigrationCase):
                 self.assertRegex(output, rf"{re.escape(str(relative))}: updated")
         self.assertNotIn("SKIPPED", output)
         self.assertEqual(lf(self.repo / SETUP), template_setup(VALUES))
-        self.assertEqual(lf(self.repo / BUMP), lf(ROOT / BUMP))
+        self.assertEqual(lf(self.repo / BUMP), bump_0_1_25())
         for relative in (WORKFLOW, MIGRATION.PACKAGE_SCRIPT, MANIFEST_IN):
             self.assertEqual((self.repo / relative).read_bytes(), (ROOT / relative).read_bytes())
         self.assertIn("Nothing is published until you turn it on", output)
@@ -521,7 +527,7 @@ class MigrationBehaviourTests(MigrationCase):
                 data = (self.repo / relative).read_bytes()
                 self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
         self.assertEqual(lf(self.repo / SETUP), template_setup(VALUES))
-        self.assertEqual(lf(self.repo / BUMP), lf(ROOT / BUMP))
+        self.assertEqual(lf(self.repo / BUMP), bump_0_1_25())
 
     def test_a_setup_py_changed_by_hand_is_left_as_it_is_and_gets_no_manifest_in(self) -> None:
         """The Playground lists its dependencies in setup.py; CellPatcher has a URL dependency."""
