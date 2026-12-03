@@ -38,7 +38,10 @@ def lf(path: Path) -> str:
 
 
 def live(relative: Path) -> bytes:
-    return (ROOT / relative).read_bytes()
+    """The live template file without the later changes (0.1.44 replaces lock_requirements.py): tests/_v0_1_44.py."""
+    from _v0_1_44 import before_0_1_44
+
+    return before_0_1_44(relative, (ROOT / relative).read_bytes())
 
 
 def previous(relative: Path) -> bytes:
@@ -85,9 +88,9 @@ class TemplateTests(unittest.TestCase):
                 self.assertEqual(before_0_1_41(relative, live(relative)), previous(relative))
 
     def test_the_lock_command_takes_the_best_version_of_every_index(self) -> None:
-        source = lf(ROOT / ".tools/python/lock_requirements.py")
+        source = live(Path(".tools/python/lock_requirements.py")).decode("utf-8")
         self.assertIn('"--index-strategy", "unsafe-best-match"', source)
-        self.assertEqual(LOCK.LOCK_FORMAT, "2", "a new format writes every lock file again")
+        self.assertIn('LOCK_FORMAT = "2"', source, "a new format writes every lock file again")
 
 
 class MergeTests(unittest.TestCase):
