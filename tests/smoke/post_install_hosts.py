@@ -34,7 +34,7 @@ TOKENS = (
     ("UNDERSCORED_PROJECT_NAME", "Demo_App"),
     ("PYTHON_PROJ_NAME", "demoapp"),
     ("PROJECT_NAME", APP),
-    ("VERSION_NUMBER", "0.0.1"),  # the initialisation value; construct.yaml says 1.2.3 (the Apps list must show 1.2.3)
+    ("VERSION_NUMBER", "0.0.1"),  # the initialisation value; construct.yaml says 1.2.3
     ("GITHUB_OWNER", "CellMigrationLab"),
 )
 SETUP_PY = 'from setuptools import find_packages, setup\nsetup(name="demoapp", version="1.2.3", package_dir={"": "src"}, packages=find_packages("src"))\n'
@@ -157,19 +157,30 @@ def check_undeclared(name: str, entry: dict[str, object], log: str) -> None:
 
 
 def check_apps_list(prefix: Path) -> None:
-    """Windows: the Apps-list entry has the version of construct.yaml (1.2.3, not the initialisation value) and the copied .ico."""
-    key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Demo_App"
-    found: dict[str, str] = {}
-    for value in ("DisplayVersion", "DisplayIcon"):
-        out = subprocess.run(["reg", "query", key, "/v", value], capture_output=True, text=True, check=False).stdout
-        line = next((row for row in out.splitlines() if row.strip().startswith(value)), "")
-        found[value] = line.split("REG_SZ", 1)[1].strip() if "REG_SZ" in line else ""
-    subprocess.run(["reg", "delete", key, "/f"], capture_output=True, check=False)
-    if found["DisplayVersion"] != "1.2.3":
-        raise AssertionError(f"Apps list: DisplayVersion {found['DisplayVersion']!r}, expected the construct.yaml version 1.2.3")
-    if Path(found["DisplayIcon"]) != prefix / APP / "demo_app.ico":
-        raise AssertionError(f"Apps list: DisplayIcon {found['DisplayIcon']!r}, expected {prefix / APP / 'demo_app.ico'}")
-    print(f"OK Windows Apps list: version 1.2.3, icon {found['DisplayIcon']}", flush=True)
+    """Windows: post_install writes no "Installed apps" entry of its own (template 0.1.45). The installer's own entry, written by constructor,
+    is the only one; a second one pointing to the same uninstaller was left behind by the uninstaller."""
+    if sys.platform != "win32":  # also tells mypy that winreg is used on Windows only
+        return
+    import winreg
+
+    root = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+    stray = []
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, root) as uninstall:
+            for index in range(winreg.QueryInfoKey(uninstall)[0]):
+                name = winreg.EnumKey(uninstall, index)
+                with winreg.OpenKey(uninstall, name) as key:
+                    try:
+                        command = str(winreg.QueryValueEx(key, "UninstallString")[0])
+                    except OSError:
+                        continue
+                if name == "Demo_App" or str(prefix).lower() in command.lower():
+                    stray.append(f"{name}: {command}")
+    except FileNotFoundError:
+        pass
+    if stray:
+        raise AssertionError(f"post_install wrote an Installed apps entry of its own: {stray}")
+    print("OK Windows Installed apps: post_install wrote no entry of its own (the installer's entry is the only one)", flush=True)
 
 
 def install_case(script: Path, prefix: Path, lc_home: Path) -> tuple[dict[str, object], str]:
