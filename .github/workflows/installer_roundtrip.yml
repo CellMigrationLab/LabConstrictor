@@ -3,7 +3,7 @@ name: Installer round trip
 # Builds a real installer of a small demo app made from this template (tests/smoke/make_demo_app.py: the placeholders filled in, the
 # release scripts run as release_constructor.yml runs them, the same constructor environment and build script), installs it silently,
 # checks the install, uninstalls it silently and checks what is left (tests/smoke/installer_roundtrip.py). On Windows a second round trip
-# keeps a Python of the app running during the uninstall and prints what stays of the folder (diagnosis only).
+# keeps a Python of the app running during the uninstall, which must stop it and still remove the whole folder.
 # It runs on the pull requests that change what an installer is made of, and by hand. It does not run in the apps created from the template.
 on:
   pull_request:
@@ -76,7 +76,7 @@ jobs:
       - name: Install, check, uninstall, check
         run: python tests/smoke/installer_roundtrip.py "$DEMO/dist" "${{ runner.temp }}/rt/Demo_App" --logs "$ARTIFACTS"
 
-      - name: 'Windows: uninstall while a Python of the app runs (prints what stays)'
+      - name: 'Windows: uninstall while a Python of the app runs (it is stopped, the folder is removed)'
         if: runner.os == 'Windows' && !cancelled()
         run: python tests/smoke/installer_roundtrip.py "$DEMO/dist" "${{ runner.temp }}/rt/Demo_App_busy" --busy --logs "$ARTIFACTS"
 

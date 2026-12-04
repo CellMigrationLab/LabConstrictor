@@ -1,4 +1,4 @@
-template_version: 0.1.46
+template_version: 0.1.47
 migrations:
   - from: 0.0.0
     to: 0.0.1
@@ -144,3 +144,6 @@ migrations:
   - from: 0.1.45
     to: 0.1.46
     script: migrations/v0_1_45_to_v0_1_46.py
+  - from: 0.1.46
+    to: 0.1.47
+    script: migrations/v0_1_46_to_v0_1_47.py
