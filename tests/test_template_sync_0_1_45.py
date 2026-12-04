@@ -36,7 +36,10 @@ BUMP, BAT = MIGRATION.BUMP, MIGRATION.POST_INSTALL_BAT
 
 
 def live(relative: Path) -> bytes:
-    return (ROOT / relative).read_bytes()
+    """A template file as this migration left it (the pin move of 0.1.46 undone)."""
+    from _v0_1_46 import before_0_1_46
+
+    return before_0_1_46(relative, (ROOT / relative).read_bytes())
 
 
 def filled(data: bytes) -> bytes:
