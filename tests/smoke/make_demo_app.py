@@ -5,7 +5,8 @@ this folder is the one a release of an app would build, with the same construct.
 
 What stands in for the setup form (LabConstrictor_streamlit fills in the placeholders of a new repository): the placeholders are filled in
 with the demo values below, the images are drawn here (Pillow), the launcher icons are bundled as the form bundles them, and
-app/python_scripts/hide_code_cells.py is made from its template. The app has Python code in src/ (package `demoapp`, tools module
+app/python_scripts/hide_code_cells.py is made from its template. One notebook
+(notebooks/Demo/Demo.ipynb) is added and notebooks/notebook_latest_versions.yaml written, as update_on_notebook_change.yml does. The app has Python code in src/ (package `demoapp`, tools module
 `demoapp_lc_tools` with one tool), so the installer installs the package and registers the app for Napari and Fiji. Then the release scripts
 run as release_constructor.yml runs them: bump_version.py, bump_constructor.py, bump_Welcome_notebook.py and check_placeholders.py.
 
@@ -14,6 +15,7 @@ Usage: python tests/smoke/make_demo_app.py DEST [--version 1.2.3]     (env: GITH
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -126,6 +128,22 @@ def add_package(dest: Path) -> None:
         path.write_text(body, encoding="utf-8")
 
 
+NOTEBOOK = {
+    "cells": [{"cell_type": "code", "execution_count": None, "id": "version", "metadata": {}, "outputs": [], "source": ['current_version = "1.0"\n']}],
+    "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}},
+    "nbformat": 4,
+    "nbformat_minor": 5,
+}
+
+
+def add_notebook(dest: Path) -> None:
+    """One notebook, as an app has; update_on_notebook_change.yml then writes notebooks/notebook_latest_versions.yaml (here: its script)."""
+    path = dest / "notebooks/Demo/Demo.ipynb"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(NOTEBOOK, indent=1) + "\n", encoding="utf-8")
+    subprocess.run([sys.executable, ".tools/python/sync_notebook_versions.py"], cwd=dest, check=True)
+
+
 def add_hide_code_cells(dest: Path) -> None:
     shutil.copyfile(dest / ".tools/templates/hide_code_cells.py", dest / "app/python_scripts/hide_code_cells.py")
 
@@ -157,6 +175,7 @@ def main() -> int:
     add_icons_to_construct(dest)
     add_package(dest)
     add_hide_code_cells(dest)
+    add_notebook(dest)
     run_release_scripts(dest, args.version)
     print(f"demo app ready for constructor in {dest}")
     return 0
