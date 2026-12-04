@@ -55,10 +55,12 @@ class TemplateTests(unittest.TestCase):
 
     def test_the_older_tests_see_the_0_1_42_pin(self) -> None:
         from _v0_1_43 import before_0_1_43
+        from _v0_1_44 import before_0_1_44
 
         for relative in (SH, BAT):
             with self.subTest(file=str(relative)):
-                self.assertEqual(before_0_1_43(relative, live(relative)), live(relative).replace(NEW.encode(), OLD.encode()))
+                expected = before_0_1_44(relative, live(relative)).replace(NEW.encode(), OLD.encode())  # without the later changes, 0.1.45 included
+                self.assertEqual(before_0_1_43(relative, live(relative)), expected)
         self.assertEqual(before_0_1_43("construct.yaml", NEW.encode()), NEW.encode())
 
 

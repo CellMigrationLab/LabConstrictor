@@ -103,9 +103,10 @@ class TemplateTests(unittest.TestCase):
     def test_the_names_in_the_uninstall_steps_are_those_the_installer_creates(self) -> None:
         construct = lf(ROOT / "construct.yaml")
         self.assertIn("app/bash_bat_scripts/uninstall.sh: uninstall.sh", construct, "uninstall.sh is shipped in the install folder")
-        bat = lf(ROOT / "app/bash_bat_scripts/post_install.bat")
-        self.assertIn('SET "UNINSTALL_EXE=%PREFIX%\\Uninstall-UNDERSCORED_PROJECT_NAME.exe"', bat)
-        self.assertIn("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\", bat, "the app is in the Installed apps list")
+        # constructor names the uninstaller Uninstall-<name>.exe and lists the installer in Installed apps (template 0.1.45: one entry, named by
+        # the uninstall_name line that bump_constructor.py writes at each release)
+        self.assertIn("name: UNDERSCORED_PROJECT_NAME", construct, "the uninstaller is Uninstall-<name>.exe")
+        self.assertIn('set_top_level_key(text, "uninstall_name"', lf(ROOT / ".tools/python/bump_constructor.py"), "the app is in the Installed apps list")
 
     def test_no_user_page_links_to_the_download_stub_for_uninstalling_or_to_authoring_on_github(self) -> None:
         for path in user_pages():
