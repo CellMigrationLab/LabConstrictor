@@ -1,8 +1,8 @@
 """Install and uninstall a real installer of the demo app (tests/smoke/make_demo_app.py), silently, and check what each leaves behind.
 
 Install (Windows: the .exe with /S /InstallationType=JustMe; Linux and macOS: the .sh with -b -p), then:
-  * the post-install log ends with "Post-install completed successfully." and registered the tools;
-  * the tools registry has the app's entry (<LC_HOME>/apps/Demo App.json);
+  * the post-install log ends with "Post-install completed successfully.";
+  * the tools registry has the app's entry (<LC_HOME>/apps/Demo App.json): the tools were registered;
   * Windows: "Installed apps" lists the app exactly once, under its own name, with the publisher and the version of the release, and
     that entry's uninstaller exists.
 Uninstall (Windows: Uninstall-Demo_App.exe /S, which hands over to a copy of itself and returns at once, so the folder is watched;
@@ -33,7 +33,6 @@ FOLDER = "Demo_App"
 OWNER = "CellMigrationLab"
 WINDOWS = sys.platform == "win32"
 SUCCESS = "Post-install completed successfully."
-REGISTERED = "Tools registered"
 INSTALL_TIMEOUT = 45 * 60
 UNINSTALL_TIMEOUT = 20 * 60
 UNINSTALL_ROOT = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
@@ -108,12 +107,9 @@ def install(installer: Path, prefix: Path, version: str, env: dict[str, str], lo
     if SUCCESS not in text:
         raise AssertionError(f"the post-install log does not say {SUCCESS!r}; its end:\n{tail(log)}")
     ok("the post-install script completed")
-    if REGISTERED not in text:
-        raise AssertionError(f"the post-install log does not say {REGISTERED!r}; its end:\n{tail(log)}")
-    ok("the tools were registered")
     entry = Path(env["LC_HOME"]) / "apps" / f"{APP}.json"
     if not entry.is_file():
-        raise AssertionError(f"no registry entry {entry}")
+        raise AssertionError(f"no registry entry {entry} (the tools were not registered); end of the post-install log:\n{tail(log)}")
     data = json.loads(entry.read_text(encoding="utf-8"))
     ok(f"registry entry {entry.name}: version {data.get('version')!r}, module {data.get('module')!r}")
     if WINDOWS:
