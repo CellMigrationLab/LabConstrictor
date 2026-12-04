@@ -11,8 +11,8 @@ Linux and macOS: the bundled uninstall.sh), then:
   * Windows: no "Installed apps" entry points to the folder any more.
 
 --busy (Windows): a Python process started from the install folder runs during the uninstall, as Jupyter, Napari or Fiji's tool worker
-may. What stays of the folder is printed (files in use cannot be deleted; the uninstaller marks them for removal at the next restart), and
-only the "Installed apps" and registry checks fail the run: this mode diagnoses, it does not decide what the uninstaller should do.
+may. pre_uninstall.bat stops it (template 0.1.47), so the same checks hold: the folder is gone (before, the files the process used stayed,
+and Windows does not delete them at the next restart for a per-user install), and the process was stopped.
 
 Usage: python tests/smoke/installer_roundtrip.py INSTALLER_DIR PREFIX [--busy] [--logs DIR]
        (PREFIX: a folder that does not exist yet, without spaces; LC_HOME is set to a fresh folder next to it)
@@ -179,14 +179,13 @@ def leftovers(prefix: Path) -> list[str]:
     return lines
 
 
-def check_uninstalled(prefix: Path, env: dict[str, str], other: Path, strict_folder: bool) -> None:
+def check_uninstalled(prefix: Path, env: dict[str, str], other: Path) -> None:
     left = leftovers(prefix)
     for line in left:
         print(line, flush=True)
-    if left and strict_folder:
+    if left:
         raise AssertionError(f"the uninstall left the install folder: {left[0]}")
-    if not left:
-        ok("the install folder is gone")
+    ok("the install folder is gone")
     entry = Path(env["LC_HOME"]) / "apps" / f"{APP}.json"
     if entry.exists():
         raise AssertionError(f"the registry entry of the app is still there: {entry}")
@@ -206,7 +205,7 @@ def main() -> int:
     parser.add_argument("installer_dir", type=Path)
     parser.add_argument("prefix", type=Path)
     parser.add_argument("--version", default="1.2.3")
-    parser.add_argument("--busy", action="store_true", help="Windows: a Python of the app runs during the uninstall (diagnosis)")
+    parser.add_argument("--busy", action="store_true", help="Windows: a Python of the app runs during the uninstall, which must stop it")
     parser.add_argument("--logs", type=Path, default=Path("artifacts"))
     args = parser.parse_args()
     prefix: Path = args.prefix.absolute()
@@ -224,15 +223,21 @@ def main() -> int:
     busy = start_busy_process(prefix) if args.busy else None
     try:
         uninstall(prefix, env)
-        check_uninstalled(prefix, env, other, strict_folder=busy is None)
-    finally:
         if busy is not None:
+            log = Path(os.environ.get("TEMP", ".")) / "labconstrictor_pre_uninstall.log"
+            print(f"--- {log}:\n{tail(log)}", flush=True)
+            if log.is_file():
+                shutil.copyfile(log, args.logs / "pre_uninstall_busy.log")
+            if busy.poll() is None:
+                for line in leftovers(prefix):
+                    print(line, flush=True)
+                raise AssertionError(f"the uninstall did not stop the app's running process {busy.pid}")
+            ok(f"the uninstall stopped the app's running process {busy.pid}")
+        check_uninstalled(prefix, env, other)
+    finally:
+        if busy is not None and busy.poll() is None:
             busy.kill()
             busy.wait()
-            time.sleep(5)
-            step("After the busy process ended")
-            for line in leftovers(prefix) or [f"{prefix} is gone"]:
-                print(line, flush=True)
     print("\ninstaller round trip: all checks passed")
     return 0
 
