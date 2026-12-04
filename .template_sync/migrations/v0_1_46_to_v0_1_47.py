@@ -11,7 +11,7 @@ What this changes in an app repository (idempotent, never deletes anything, neve
 1. app/bash_bat_scripts/pre_uninstall.bat gets six lines just before its line `echo Pre-uninstall completed!`: three REM lines, the app folder
    (the folder of the script), one PowerShell command that stops every process whose program is inside the app folder (a Jupyter server and its kernels, a Napari or
    Fiji tool worker), except the uninstaller and its helpers, and waits up to 15 s for each to end, and a line that shows its log
-   (%TEMP%\labconstrictor_pre_uninstall.log). A script without that line is left as it
+   (%TEMP%\\labconstrictor_pre_uninstall.log). A script without that line is left as it
    is (SKIPPED, with what to do by hand). The file keeps its own line endings.
 
 Linux and macOS are not changed: a running process does not stop the removal of its files there. The change reaches users with the app's next

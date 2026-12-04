@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -62,6 +63,13 @@ class TemplateTests(unittest.TestCase):
         self.assertTrue(command.endswith('> "%TEMP%\\labconstrictor_pre_uninstall.log" 2>&1'))
         for name in ("UNDERSCORED_PROJECT_NAME", "PROJECT_NAME", "BASE_PATH"):
             self.assertNotIn(name, "".join(MIGRATION.STOP_LINES), "no placeholder: the lines are the same in every app")
+
+    def test_every_migration_compiles_without_a_warning(self) -> None:
+        """An invalid escape such as \\l in a docstring warns at each sync run (SyntaxWarning), which reads as a fault in the sync log."""
+        for path in sorted((ROOT / ".template_sync").rglob("*.py")):
+            with self.subTest(file=path.name), warnings.catch_warnings():
+                warnings.simplefilter("error")
+                compile(path.read_text(encoding="utf-8"), str(path), "exec")
 
     def test_the_manifest_lists_the_migration_and_the_version(self) -> None:
         text = (ROOT / ".template_sync/manifest.yaml").read_text(encoding="utf-8")
