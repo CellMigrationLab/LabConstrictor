@@ -15,12 +15,14 @@ even after the process ended.
 
 ## What changes
 
-`app/bash_bat_scripts/pre_uninstall.bat` now ends with one PowerShell command (after three REM lines) that:
+`app/bash_bat_scripts/pre_uninstall.bat` now ends with one PowerShell command (after three REM lines and the app folder, which is the folder of
+the script) that:
 
 * stops every process whose program is inside the app folder: a Jupyter server and its kernels, a Napari or Fiji tool worker, any other
   Python of the app;
 * leaves the uninstaller alone: its own process chain, `_conda.exe` and `Uninstall-*.exe`;
-* waits up to 15 s for each process to end.
+* waits up to 15 s for each process to end;
+* writes what it stopped to `%TEMP%\labconstrictor_pre_uninstall.log`, which the uninstaller also shows.
 
 The uninstall then removes the whole folder. Notebook edits made since Jupyter's last autosave (every 2 minutes by default) are lost. The
 installer round trip checks this on Windows: a running Python of the app is stopped, and the folder is gone.
@@ -29,7 +31,7 @@ Linux and macOS do not change: a running process does not stop the removal of it
 
 ## What the migration does
 
-It adds the four lines just before the line `echo Pre-uninstall completed!` of `pre_uninstall.bat`, keeping the file's line endings. A
+It adds the six lines just before the line `echo Pre-uninstall completed!` of `pre_uninstall.bat`, keeping the file's line endings. A
 script that already has them is left as it is. So is a script without that line (SKIPPED: add the lines by hand). The change reaches users
 with the app's next release.
 

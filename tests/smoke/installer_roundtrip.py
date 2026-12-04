@@ -224,7 +224,13 @@ def main() -> int:
     try:
         uninstall(prefix, env)
         if busy is not None:
+            log = Path(os.environ.get("TEMP", ".")) / "labconstrictor_pre_uninstall.log"
+            print(f"--- {log}:\n{tail(log)}", flush=True)
+            if log.is_file():
+                shutil.copyfile(log, args.logs / "pre_uninstall_busy.log")
             if busy.poll() is None:
+                for line in leftovers(prefix):
+                    print(line, flush=True)
                 raise AssertionError(f"the uninstall did not stop the app's running process {busy.pid}")
             ok(f"the uninstall stopped the app's running process {busy.pid}")
         check_uninstalled(prefix, env, other)

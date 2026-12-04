@@ -50,14 +50,16 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(sum(line == MIGRATION.STOP_LINES[0] for line in lines), 1)
 
     def test_the_command_survives_cmd_and_spares_the_uninstaller(self) -> None:
-        command = MIGRATION.STOP_LINES[-1]
-        self.assertTrue(command.startswith("powershell -NoProfile -ExecutionPolicy Bypass -Command \""))
-        self.assertTrue(command.endswith('"'))
-        self.assertEqual(command.count('"'), 2, "one quoted argument: cmd passes it whole")
+        command = next(line for line in MIGRATION.STOP_LINES if "powershell.exe" in line)
+        self.assertTrue(command.startswith('"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command "'))
+        script = command.split(' -Command "', 1)[1].rsplit('" > ', 1)[0]
+        self.assertNotIn('"', script, "one quoted argument: cmd passes it whole")
         for character in ("%", "!"):
-            self.assertNotIn(character, command, "cmd would expand it")
-        for spared in ("$keep", "'_conda.exe'", "'Uninstall-*'", "$env:PREFIX", "StartsWith($root"):
-            self.assertIn(spared, command)
+            self.assertNotIn(character, script, "cmd would expand it")
+        for spared in ("$keep", "'_conda.exe'", "'Uninstall-*'", "$env:LC_APP_ROOT", "StartsWith($root"):
+            self.assertIn(spared, script)
+        self.assertIn('SET "LC_APP_ROOT=%~dp0"', MIGRATION.STOP_LINES, "the app folder is the folder of pre_uninstall.bat")
+        self.assertTrue(command.endswith('> "%TEMP%\\labconstrictor_pre_uninstall.log" 2>&1'))
         for name in ("UNDERSCORED_PROJECT_NAME", "PROJECT_NAME", "BASE_PATH"):
             self.assertNotIn(name, "".join(MIGRATION.STOP_LINES), "no placeholder: the lines are the same in every app")
 
