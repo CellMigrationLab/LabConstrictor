@@ -32,8 +32,10 @@ OLD, NEW = MIGRATION.OLD_PIN, MIGRATION.NEW_PIN
 
 
 def live(relative: Path) -> bytes:
-    """The live template file (0.1.46 is the newest migration)."""
-    return (ROOT / relative).read_bytes()
+    """A template file as this migration left it (the PyPI source of 0.1.48 undone)."""
+    from _v0_1_48 import before_0_1_48
+
+    return before_0_1_48(relative, (ROOT / relative).read_bytes())
 
 
 class TemplateTests(unittest.TestCase):
