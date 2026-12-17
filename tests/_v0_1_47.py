@@ -9,6 +9,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+from _v0_1_48 import before_0_1_48
+
 ROOT = Path(__file__).resolve().parents[1]
 PRE_UNINSTALL_BAT = Path("app/bash_bat_scripts/pre_uninstall.bat")
 
@@ -22,7 +24,8 @@ def _stop_lines() -> tuple[str, ...]:
 
 
 def before_0_1_47(relative: Path | str, data: bytes) -> bytes:
-    """`data` (a live template file at `relative`) without the 0.1.47 lines; any other file is returned as it is."""
+    """`data` (a live template file at `relative`) without the 0.1.48 changes and the 0.1.47 lines; any other file is returned as it is."""
+    data = before_0_1_48(relative, data)
     if Path(relative) != PRE_UNINSTALL_BAT:
         return data
     text = data.decode("utf-8")
